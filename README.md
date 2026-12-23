@@ -45,7 +45,7 @@ Each method has its own software requirements. We recommend creating a separate 
 
 The repository is organized by task:
 
-- `Benchmark/Multi-omics Methods/` contains the 18 multi-omics benchmark pipelines. Where both input combinations are supported, separate scripts are provided for RNA+ADT and RNA+ATAC.
+- `Benchmark/Multi-omics Methods/` contains representative benchmarking scripts for the 18 spatial multi-omics integration methods. Dataset-specific parameter settings were adopted from the original implementations where available.
 - `Benchmark/Single-omic Methods/` contains the 3 single-omics baseline pipelines.
 - `Eval/` contains the evaluation functions used in this study.
 - `visualization/` contains plotting scripts for spatial-domain maps and benchmark boxplots.

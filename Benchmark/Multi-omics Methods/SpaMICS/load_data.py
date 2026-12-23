@@ -62,7 +62,7 @@ def load_data():
     # adata_omics1 = adata_omics1[:, adata_omics1.var['highly_variable']].copy()
 
     # # SVG   
-    # top_3000_svgs_path = "/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_paper_demo/01-spaVAE/spaVAE/00_pp_datasets/SVGs_files/05_top3000_genes_pvalues.csv"
+    # top_3000_svgs_path = "./00_pp_datasets/SVGs_files/05_top3000_genes_pvalues.csv"
     # top_3000_svgs = pd.read_csv(top_3000_svgs_path, index_col=0)
     # top_genes = top_3000_svgs.index.tolist() 
     # adata_omics1 = adata_omics1[:, top_genes]
@@ -120,8 +120,8 @@ def load_human_lymph_node(name):
         Returns:
             tuple: Contains RNA and ADT AnnData objects and their labels.
     """
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_adt = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ADT.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_adt = sc.read_h5ad(f'./00_data/{name}/adata_ADT.h5ad')
 
     adata_rna.var_names_make_unique()
     adata_adt.var_names_make_unique()
@@ -142,8 +142,8 @@ def load_mouse_brain(name):
     Returns:
         tuple: Contains RNA and ATAC AnnData objects and their labels (None for this dataset).
     """
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_atac = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ATAC.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_atac = sc.read_h5ad(f'./00_data/{name}/adata_ATAC.h5ad')
     adata_rna.var_names_make_unique()
     adata_atac.var_names_make_unique()
 
@@ -162,8 +162,8 @@ def load_human_tonsil(name):
     Returns:
         tuple: Contains RNA and ADT AnnData objects and their labels (None for this dataset).
     """
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/14_add_noise_and_mask_dataset/{name}/adata_RNA.h5ad')
-    adata_adt = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/14_add_noise_and_mask_dataset/{name}/adata_ADT.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/14_add_noise_and_mask_dataset/{name}/adata_RNA.h5ad')
+    adata_adt = sc.read_h5ad(f'./00_data/14_add_noise_and_mask_dataset/{name}/adata_ADT.h5ad')
     adata_rna.var_names_make_unique()
     adata_adt.var_names_make_unique()
 
@@ -187,8 +187,8 @@ def load_human_breast_cancer(name):
     Returns:
         tuple: Contains RNA and ADT AnnData objects and their labels (None for this dataset).
     """
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_adt = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ADT.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_adt = sc.read_h5ad(f'./00_data/{name}/adata_ADT.h5ad')
 
     adata_rna.var_names_make_unique()
     adata_adt.var_names_make_unique()
@@ -206,8 +206,8 @@ def load_human_melanoma(name):
     Returns:
         tuple: Contains RNA and ATAC AnnData objects and their labels (None for this dataset).
     """
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/14_add_noise_and_mask_dataset/{name}/adata_RNA.h5ad')
-    adata_atac = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/14_add_noise_and_mask_dataset/{name}/adata_ATAC.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/14_add_noise_and_mask_dataset/{name}/adata_RNA.h5ad')
+    adata_atac = sc.read_h5ad(f'./00_data/14_add_noise_and_mask_dataset/{name}/adata_ATAC.h5ad')
     adata_rna.var_names_make_unique()
     adata_atac.var_names_make_unique()
     label = adata_rna.obs['cell_type'].astype('category').cat.codes
@@ -215,8 +215,8 @@ def load_human_melanoma(name):
 
 
 def load_atac(name):
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_atac = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ATAC.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_atac = sc.read_h5ad(f'./00_data/{name}/adata_ATAC.h5ad')
     adata_rna.var_names_make_unique()
     adata_atac.var_names_make_unique()
     label = None
@@ -224,18 +224,18 @@ def load_atac(name):
     return adata_rna, adata_atac, label
 
 def load_mouse_breast(name):
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_atac = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ADT.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_atac = sc.read_h5ad(f'./00_data/{name}/adata_ADT.h5ad')
     adata_rna.var_names_make_unique()
     adata_atac.var_names_make_unique()
 
-    label = np.load("/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/07_Mouse_Breast_Tumor/labels.npy")
+    label = np.load("./00_data/07_Mouse_Breast_Tumor/labels.npy")
 
     return adata_rna, adata_atac, label
 
 def load_DBiT(name):
-    adata_rna = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_RNA.h5ad')
-    adata_atac = sc.read_h5ad(f'/data/chenfuqun/01_working/04_spatial_multi-omics_review/01_spatial_multi_omics_methods/00_data/{name}/adata_ADT.h5ad')
+    adata_rna = sc.read_h5ad(f'./00_data/{name}/adata_RNA.h5ad')
+    adata_atac = sc.read_h5ad(f'./00_data/{name}/adata_ADT.h5ad')
     adata_rna.var_names_make_unique()
     adata_atac.var_names_make_unique()
 

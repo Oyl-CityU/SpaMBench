@@ -314,7 +314,7 @@ def preprocessing(adata_omics1, adata_omics2, datatype='SPOTS', n_neighbors=8, f
       # RNA
       sc.pp.filter_genes(adata_omics1, min_cells=10)
       sc.pp.filter_genes(adata_omics2, min_cells=10)
-      sc.pp.filter_cells(adata_omics1, min_genes=200)
+    #   sc.pp.filter_cells(adata_omics1, min_genes=200)
       
       adata_omics1.layers['counts'] = adata_omics1.X.copy()
       sc.pp.normalize_total(adata_omics1, target_sum=1e6)

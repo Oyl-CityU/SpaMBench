@@ -1,100 +1,116 @@
-"""SCIGMA: 00 human lymph node RNA + ADT example.
-Run in the method environment: python SCIGMA_main.py
-"""
 
-import os
-import sys
+from scigma_core.SCIGMA import SCIGMA, connectivity
+from scigma_core.data import load_data, preprocessing
+from scigma_core.utils import clustering
 
-# Dependencies.
 import numpy as np
-import pandas as pd
+import matplotlib.pyplot as plt
 import scanpy as sc
+import anndata
 import torch
-from os.path import join
-from rpy2 import robjects
-from rpy2.robjects import default_converter, numpy2ri
-from rpy2.robjects.conversion import localconverter
-from scigma_core.data import clr_normalize_each_cell, build_network, feature_graph
-from scigma_core.utils import seed
-import scigma_core.SCIGMA as scigma_module
+import os
+import pandas as pd
+import time
 
-# 保存结果
-output_dir = 'results/00_Human_lymph_node_slice1'
-os.makedirs(os.path.join(output_dir, 'latent'), exist_ok=True)
-os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
+# rna, pro = load_data()
 
-robjects.r.library('mclust')
-# Same mclust EEE; modern conversion avoids deprecated numpy2ri.activate().
-mclust = robjects.r('''function(x, k) {
-    fit <- mclust::Mclust(x, G=k, modelNames="EEE")
-    if (is.null(fit$classification)) stop("mclust returned no labels")
-    fit$classification
-}''')
+# read data
+file_fold = '../../00_data/09_Human_skin/' #please replace 'file_fold' with the download path
 
-# Load paired RNA/ADT counts.
+rna = sc.read_h5ad(file_fold + 'adata_RNA.h5ad')
+pro = sc.read_h5ad(file_fold + 'adata_ADT.h5ad')
+rna.var_names_make_unique()
+pro.var_names_make_unique()
+
+output_dir = "results/09_Human_skin"
+
+# n_clusters = len(np.unique(adata_omics1.obs['ground_truth']))   
 n_clusters = 10
+print("===========n_clusters:{}=========".format(n_clusters))    
 
-file_fold = '../../datasets/00_Human_lymph_node_slice1/'
-adata1 = sc.read_h5ad(file_fold + 'adata_RNA.h5ad')
-adata2 = sc.read_h5ad(file_fold + 'adata_ADT.h5ad')
-adata1.var_names_make_unique()
-adata2.var_names_make_unique()
-adata2 = adata2[adata1.obs_names].copy()
+print(rna)
 
-cell_ids = adata1.obs_names.copy()
-device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
+# preprocess into dict
+data_dict = preprocessing(rna, pro, datatype='SPOTS', n_neighbors=6, feat_neighbors=6)
 
-# RNA+ADT: SPOTS preprocessing and model defaults, as in our basic benchmark.
-# 1000 is utils.seed's default
-random_seed = 1000
-seed(random_seed)
+rna.obsm['spatial'] = np.rot90(np.rot90(np.rot90(np.array(rna.obsm['spatial'])).T).T).T
+rna.obsm['spatial'][:,1] = -1*rna.obsm['spatial'][:,1]
 
-sc.pp.filter_genes(adata1, min_cells=10)
-sc.pp.highly_variable_genes(adata1, flavor='seurat_v3', n_top_genes=3000)
-sc.pp.normalize_total(adata1, target_sum=1e6)
-sc.pp.log1p(adata1)
-adata1.layers['logcounts'] = adata1.X.copy()
+pro.obsm['spatial'] = np.rot90(np.rot90(np.rot90(np.array(pro.obsm['spatial'])).T).T).T
+pro.obsm['spatial'][:,1] = -1*pro.obsm['spatial'][:,1]
 
-sc.pp.scale(adata1)
-high = adata1[:, adata1.var['highly_variable']].copy()
-sc.pp.pca(high, n_comps=adata2.n_vars - 1)
-adata1.obsm['feat'] = high.obsm['X_pca'].copy()
-adata2 = clr_normalize_each_cell(adata2)
-adata2.layers['logcounts'] = adata2.X.copy()
-sc.pp.scale(adata2)
-sc.pp.pca(adata2, n_comps=adata2.n_vars - 1)
-adata2.obsm['feat'] = adata2.obsm['X_pca'].copy()
+connectivities1 = connectivity(np.where(data_dict['adata_omics1'].X>0, data_dict['adata_omics1'].X, 0), 1)
+connectivities2 = connectivity(np.where(data_dict['adata_omics2'].X>0, data_dict['adata_omics2'].X, 0), 1)
+connectivities = list(set(connectivities1).intersection(set(connectivities2)))
 
-for a in [adata1, adata2]:
-    a.uns['adj_spatial'] = build_network(a.obsm['spatial'], n_neighbors=8)
-g1, g2 = feature_graph(adata1, adata2, k=8)
-adata1.obsm['adj_feature'], adata2.obsm['adj_feature'] = g1, g2
-assert adata1.obs_names.equals(cell_ids) and adata2.obs_names.equals(cell_ids)
-data = {'adata_omics1': adata1, 'adata_omics2': adata2}
+# clear cache and initialize model
+seed = 1303
+
+batch_size = min(2000, rna.n_obs)
 
 for run_id in range(10):
-    print(f'\n=================== Run {run_id+1}/10 =================')
+    print(f"\n=================== Run {run_id+1}/{10} =================")
+    start_time = time.time()
 
-    original_seed = scigma_module.seed
-    try:
-        scigma_module.seed = lambda _: None
-        # ForestFire cannot sample more cells than exist in the dataset.
-        model = scigma_module.SCIGMA(data, seed_num=random_seed, device=device,
-                                     batch_size=min(6000, len(cell_ids)))
-    finally:
-        scigma_module.seed = original_seed
-    output = model.train(1000)
-    latent_features = output['emb_latent_combined']
+    model = SCIGMA(data_dict, seed_num=seed, device=torch.device('cuda:0'), dim_output=20,
+                   weight_decay=1e-2, batch_size = batch_size, recon_weight1=1, recon_weight2=1, 
+                   contrastive_weight1=1, contrastive_weight2=1, clr_weight=0.3, 
+                   learning_rate=1e-3, downweight=0, connectivities=connectivities)
 
-    adata1.obsm['SCIGMA'] = latent_features
-    np.save(join(output_dir, 'latent', f'latent_{run_id}.npy'), latent_features)
+    output = model.train(300)
+    
+    end_time = time.time()
 
-    cluster_features = latent_features  # Tutorial mclust does not use PCA.
-    robjects.r['set.seed'](1000)
-    with localconverter(default_converter + numpy2ri.converter):
-        pre_label = np.asarray(mclust(cluster_features, n_clusters), dtype=int)
-    np.save(join(output_dir, 'labels', f'labels_{run_id}.npy'), pre_label)
+    adata_combined = rna.copy()
+    adata_combined.obsm['emb_latent_omics1'] = output['emb_latent_omics1']
+    adata_combined.obsm['emb_latent_omics2'] = output['emb_latent_omics2']
+    adata_combined.obsm['emb_combined'] = output['emb_latent_combined']
+    adata_combined.obsm['emb_recon_omics1'] = output['emb_recon_omics1']
+    adata_combined.obsm['emb_recon_omics2'] = output['emb_recon_omics2']
+    adata_combined.obs['invtau'] = output['invtau']
+    adata_combined.obs['tau'] = output['tau']
+    adata_combined.obsm['attention'] = output['attention']
 
-    del model
 
-print(f'\nAll experiments completed. Results saved to: {output_dir}')
+    tool = 'mclust' # mclust, leiden, and louvain
+
+    # clustering
+    if tool == 'mclust':
+        clustering(adata_combined, key='emb_combined', add_key='SCIGMA', n_clusters=n_clusters, method=tool, use_pca=False)
+    elif tool in ['leiden', 'louvain']:
+        clustering(adata_combined, key='emb_combined', add_key='SCIGMA', n_clusters=n_clusters, method=tool, start=0.1, end=2.0, increment=0.01)
+        
+
+    os.makedirs(os.path.join(output_dir, 'latent'), exist_ok=True)
+    os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
+
+    # Save latent features
+    latent_features = adata_combined.obsm['emb_combined']
+    np.save(os.path.join(output_dir, 'latent', f'latent_{run_id}.npy'), latent_features)
+
+    pre_label = adata_combined.obs["SCIGMA"]
+    np.save(os.path.join(output_dir, 'labels', f'labels_{run_id}.npy'), pre_label)
+
+    # Record performance
+    log_data = {
+        "run_id": run_id,
+        "runtime_seconds": end_time - start_time
+    }
+    pd.DataFrame([log_data]).to_csv(os.path.join(output_dir, f"log_{run_id}.csv"), index=False)
+
+
+logs = []
+for run_id in range(10):
+    log_path = os.path.join(output_dir, f"log_{run_id}.csv")
+    if os.path.exists(log_path):
+        logs.append(pd.read_csv(log_path))
+        
+if logs:
+    pd.concat(logs).to_csv(os.path.join(output_dir, "summary_log.csv"), index=False)
+
+print(f"\nAll experiments completed. Results saved to: {output_dir}")
+
+
+for i in range(10):
+    labels = np.load(os.path.join(output_dir, f'labels/labels_{i}.npy'), allow_pickle=True)
+    print(len(np.unique(labels)))

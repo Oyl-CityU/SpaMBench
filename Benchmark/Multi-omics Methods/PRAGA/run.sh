@@ -2,7 +2,7 @@
 ## =============================Pipline code================================================
 # Data types：['10x', 'SPOTS', 'Stereo-CITE-seq']
 
-# RNA + ADT 数据集
+# RNA + ADT 
 # python main.py --file_fold '/00_data/00_Human_lymph_node_slice1/' --data_type '10x' --n_clusters 10 --init_k 10 --KNN_k 20 --RNA_weight 1 --ADT_weight 1  --output_dir "00_pipline_results/00_Human_lymph_node_slice1"
 
 # python main.py --file_fold '/00_data/01_Human_lymph_node_slice2/' --data_type '10x' --n_clusters 10 --init_k 10 --KNN_k 20 --RNA_weight 1 --ADT_weight 1  --output_dir "00_pipline_results/01_Human_lymph_node_slice2"

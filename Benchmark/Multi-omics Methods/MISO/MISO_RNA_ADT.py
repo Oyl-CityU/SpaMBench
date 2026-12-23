@@ -1,6 +1,3 @@
-"""MISO: 00 human lymph node RNA + ADT example.
-Run in the method environment: python MISO_main.py
-"""
 
 import os
 import sys
@@ -15,20 +12,28 @@ from miso import Miso
 from miso.utils import preprocess
 from os.path import join
 
-# 保存结果
 output_dir = 'results/00_Human_lymph_node_slice1'
 os.makedirs(os.path.join(output_dir, 'latent'), exist_ok=True)
 os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
 
 device = 'cuda:0' if torch.cuda.is_available() else 'cpu'
 
-# Fix the random seed once before the ten runs.
 random_seed = 100
 random.seed(random_seed)
 np.random.seed(random_seed)
 torch.manual_seed(random_seed)
 
-# Load data:
+if torch.cuda.is_available():
+    device = 'cuda'
+    torch.cuda.manual_seed(random_seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    print("CUDA is available. GPU:", torch.cuda.get_device_name(0))
+else:
+    device = 'cpu'
+    print("CUDA is not available. Using CPU.")
+
+
 file_fold = '../../datasets/00_Human_lymph_node_slice1/'
 adata1 = sc.read_h5ad(file_fold + 'adata_RNA.h5ad')
 adata2 = sc.read_h5ad(file_fold + 'adata_ADT.h5ad')
@@ -41,7 +46,6 @@ print('===========n_clusters:{}========='.format(n_clusters))
 
 rna = preprocess(adata1.copy(), modality='rna')
 protein = preprocess(adata2.copy(), modality='protein')
-assert rna.shape[0] == protein.shape[0] == adata1.n_obs
 
 for run_id in range(10):
     print(f'\n=================== Run {run_id+1}/{10} =================')
@@ -51,14 +55,13 @@ for run_id in range(10):
     model.train()
     latent_features = model.emb.copy()
 
-    rng_state = np.random.get_state()
     pre_label = model.cluster(n_clusters=n_clusters)
-    np.random.set_state(rng_state)
 
     # Save the latent representation and labels for each run.
     np.save(join(output_dir, 'latent', f'latent_{run_id}.npy'), latent_features)
     np.save(join(output_dir, 'labels', f'labels_{run_id}.npy'), pre_label)
 
-    del model
 
 print(f'\nAll experiments completed. Results saved to: {output_dir}')
+
+

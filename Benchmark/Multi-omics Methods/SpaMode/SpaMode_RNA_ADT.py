@@ -1,123 +1,92 @@
-"""SpaMode: 00 human lymph node RNA + ADT example.
-Run in the method environment: python SpaMode_main.py
-"""
-
 import os
-import sys
-
-# Dependencies.
-import numpy as np
+import torch
 import pandas as pd
 import scanpy as sc
-import torch
-from SpaMode.Train import Train_SpaMode
-from SpaMode.preprocess import construct_neighbor_graph_SpaMode
-from SpaMode.preprocess import fix_seed, pca, clr_normalize_each_cell
+import numpy as np
+import argparse
+import scipy
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib
+
 from SpaMode.utils import clustering
-from rpy2 import robjects
-from rpy2.robjects import default_converter, numpy2ri
-from rpy2.robjects.conversion import localconverter
-import SpaMode.utils as cluster_module
+from SpaMode.preprocess import clr_normalize_each_cell, pca
+from SpaMode.preprocess import fix_seed
 
+import time
 
-def mclust_R(adata, num_cluster, modelNames='EEE', used_obsm='emb', random_seed=2020):
-    robjects.r.library('mclust')
-    robjects.r['set.seed'](random_seed)
-    classify = robjects.r(
-        'function(x, k, model) {mclust::Mclust(x, G=k, modelNames=model)$classification}')
-    with localconverter(default_converter + numpy2ri.converter):
-        labels = np.asarray(classify(adata.obsm[used_obsm], num_cluster, modelNames), dtype=int)
-    adata.obs['mclust'] = pd.Categorical(labels)
-    adata.obs['clusters_mclust'] = adata.obs['mclust'].copy()
-    return adata
-
-cluster_module.mclust_R = mclust_R
-
-# 保存结果
-output_dir = 'results/00_Human_lymph_node_slice1'
-os.makedirs(os.path.join(output_dir, 'latent'), exist_ok=True)
-os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
-
-# 00 human lymph node configuration.
-cfg = {
-    'training_epoch': 1000,
-    'learning_rate': 0.0001,
-    'weight_decay': 0,
-    'weight_recon': [5.0, 5.0],
-    'weight_bi': 10,
-    'weight_adv': 0.1,
-    'weight_kl': 1e-06,
-    'weight_moe': 100.0,
-    'optimizer': 'AdamW',
-    'earlystop': True,
-    'early_stop_patience': 20,
-    'dataset_name': '00_Human_lymph_node_slice1',
-    'n_clusters': 10,
-}
+fix_seed(2024)
 
 device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
-random_seed = 2024
 
-dataset_name = cfg['dataset_name']
-n_clusters = cfg['n_clusters']
+import json
 
-# Set the seed once per dataset, outside the ten training runs.
-fix_seed(random_seed)
-print(f'\n=========== {dataset_name}, n_clusters: {n_clusters} ===========')
+with open("config/datasets.json", "r") as file:
+    config = json.load(file)
+    cfg = config["00"]
 
-# Load and align paired modalities. Never remove cells.
-file_fold = '../../datasets/00_Human_lymph_node_slice1/'
-adata1 = sc.read_h5ad(file_fold + 'adata_RNA.h5ad')
-second_modality = 'ADT'
-adata2 = sc.read_h5ad(file_fold + 'adata_ADT.h5ad')
-adata1.var_names_make_unique()
-adata2.var_names_make_unique()
-assert adata1.obs_names.is_unique and adata2.obs_names.is_unique
-assert set(adata1.obs_names) == set(adata2.obs_names), 'Modality cell IDs differ'
-adata2 = adata2[adata1.obs_names].copy()
-original_ids = adata1.obs_names.copy()
 
-# RNA preprocessing.
-sc.pp.filter_genes(adata1, min_cells=10)
-sc.pp.highly_variable_genes(adata1, flavor='seurat_v3', n_top_genes=3000)
-sc.pp.normalize_total(adata1, target_sum=1e4)
-sc.pp.log1p(adata1)
-sc.pp.scale(adata1)
-adata1_high = adata1[:, adata1.var['highly_variable']].copy()
-adata1.obsm['feat'] = pca(adata1_high, n_comps=min(30, adata1_high.n_obs, adata1_high.n_vars))
+print('Loading Data...')
+adata_omics_list = []
+if cfg['RNA_Path'] != '':
+    adata_omics1 = sc.read_h5ad(cfg['RNA_Path'])
+    adata_omics1.var_names_make_unique()
+    sc.pp.filter_genes(adata_omics1, min_cells=10)
+    sc.pp.highly_variable_genes(adata_omics1, flavor="seurat_v3", n_top_genes=3000)
+    sc.pp.normalize_total(adata_omics1, target_sum=1e4)
+    sc.pp.log1p(adata_omics1)
+    sc.pp.scale(adata_omics1)
+    adata_omics1_high = adata_omics1[:, adata_omics1.var['highly_variable']]
+    adata_omics1.obsm['feat'] = pca(adata_omics1_high, n_comps=30)
+    adata_omics_list.append(adata_omics1)
+    print('RNA Feat:')
+    print(adata_omics1)
+if cfg['ADT_Path'] != '':
+    adata_omics2 = sc.read_h5ad(cfg['ADT_Path'])
+    adata_omics2.var_names_make_unique()
+    adata_omics2 = clr_normalize_each_cell(adata_omics2)
+    sc.pp.scale(adata_omics2)
+    adata_omics2.obsm['feat'] = pca(adata_omics2, n_comps=30)
+    adata_omics_list.append(adata_omics2)
+    print('ADT Feat:')
+    print(adata_omics2)
 
-# Protein preprocessing.
-adata2 = clr_normalize_each_cell(adata2)
-sc.pp.scale(adata2)
-n_comps = min(30, adata2.n_obs, adata2.n_vars)
-adata2.obsm['feat'] = pca(adata2, n_comps=n_comps)
-assert adata1.obs_names.equals(original_ids) and adata2.obs_names.equals(original_ids)
+from SpaMode.preprocess import construct_neighbor_graph_SpaMode
+data = construct_neighbor_graph_SpaMode(adata_omics_list, datatype='10x',
+                                        Spatial_neighbors=3, Feature_neighbors=20)
 
-datatype = cfg.get('datatype', '10x')
-data = construct_neighbor_graph_SpaMode(
-    [adata1, adata2], datatype=datatype, Spatial_neighbors=3, Feature_neighbors=20)
+output_dir = "results/00_Human_lymph_node_slice1"
 
 for run_id in range(10):
-    print(f'\n=================== Run {run_id+1}/10 =================')
+    print(f"\n=================== Run {run_id+1}/{10} =================")
+    start_time = time.time()
 
-    # Dataset-specific parameters are preserved from the existing config.
-    model = Train_SpaMode(data, datatype=datatype, device=device, Arg=cfg.copy())
+    from SpaMode.Train import Train_SpaMode
+    model = Train_SpaMode(data, datatype='10x', device=device, Arg=cfg)
     output = model.train()
-    adata = adata1.copy()
+    
+    end_time = time.time()
+
+    adata = adata_omics1.copy()
     adata.obsm['SpaMode'] = output['SpaMode'].copy()
+    tool = 'mclust'  # mclust, leiden, and louvain
+    n_clusters=cfg['n_clusters']
+    print('n_clusters:', n_clusters)
+    clustering(adata, key='SpaMode', add_key='SpaMode', n_clusters=n_clusters, method=tool, use_pca=True)
+    label_list = adata.obs['SpaMode'].tolist()
+    adata.obs['Our_label'] = np.array(label_list).astype(str)
+    adata.obs['Our_label'] = adata.obs['Our_label'].astype('category')
+    
+    
+    os.makedirs(os.path.join(output_dir, 'latent'), exist_ok=True)
+    os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
 
-    rng_state = np.random.get_state()
-    try:
-        clustering(adata, key='SpaMode', add_key='SpaMode', n_clusters=n_clusters,
-                   method='mclust', use_pca=True)
-    finally:
-        np.random.set_state(rng_state)
-
-    latent_features = adata.obsm['SpaMode']
-    pre_label = adata.obs['SpaMode'].to_numpy()
+    # Save latent features
+    latent_features = adata.obsm['SpaMode'] 
     np.save(os.path.join(output_dir, 'latent', f'latent_{run_id}.npy'), latent_features)
+
+    # Save clustering results (using both mclust and KMeans for comparison)
+    pre_label = adata.obs["SpaMode"].to_numpy()
+    print("=====================cluster number：{}==============================".format(len(np.unique(pre_label))))
     np.save(os.path.join(output_dir, 'labels', f'labels_{run_id}.npy'), pre_label)
 
-    del model, output, adata
-
-print(f'\nAll experiments completed. Results saved to: {output_dir}')

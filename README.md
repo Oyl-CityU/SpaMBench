@@ -39,7 +39,7 @@ The table lists the multi-omics methods implemented in this benchmark and links 
 
 ### Environment setup
 
-Each method has its own software requirements. We recommend creating a separate environment for each method and following the installation instructions and dependency versions in its linked original repository. The benchmark scripts provide the dataset-specific input preparation, method invocation, and output handling used in our experiments.
+Each method has its own software requirements. We recommend creating a separate environment for each method and following the installation instructions and dependency versions in its linked original repository. 
 
 ## Usage
 

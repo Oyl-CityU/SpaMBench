@@ -53,3 +53,7 @@ The repository is organized by task:
 - `datasets/DATASETS.md` documents the datasets, sample counts, labels, and reference cluster numbers. 
 
 Before running a pipeline, install the environment specified by that method's original repository and check or update the script's input and output paths for your local directory layout. 
+
+## License
+
+Original SpaMBench code is released under the [MIT License](LICENSE). Third-party code remains subject to its respective licenses and copyright notices.

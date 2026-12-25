@@ -266,7 +266,7 @@ for run_id in range(10):
     # print(f"NMI: {nmi:.4f}, ARI: {ari:.4f}, AMI: {ami:.4f}, Homogeneity: {homogeneity:.4f}, Completeness: {completeness:.4f}, V-measure: {v_measure:.4f}")
 
     latent_features = adata_omics1.obsm['spaMGCN']  
-    pre_label = adata_omics1.obs['pred'].values     
+    pre_label = adata_omics1.obs['spaMGCN'].values     
 
 
     np.save(os.path.join(output_dir, 'latent', f'latent_{run_id}.npy'), latent_features)

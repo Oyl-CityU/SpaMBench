@@ -201,7 +201,7 @@ os.makedirs(os.path.join(output_dir, 'labels'), exist_ok=True)
 all_latent = []
 all_labels = []
 
-for run_id in range(1):
+for run_id in range(10):
     print(f"\n=================== Run {run_id+1}/10 =================")
     start_time = time.time()
 

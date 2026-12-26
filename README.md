@@ -43,16 +43,16 @@ Each method has its own software requirements. We recommend creating a separate 
 
 ## Usage
 
-The repository is organized by task:
+Start with the [benchmark guide](Benchmark/README.md) ([Chinese version](Benchmark/README_zh-CN.md)). It maps each dataset to the reference tutorials for each method, describes dataset-specific adaptations, and notes cases where a method did not yield usable results.
 
-- `Benchmark/Multi-omics Methods/` contains representative benchmarking scripts for the 18 spatial multi-omics integration methods. Dataset-specific parameter settings were adopted from the original implementations where available.
-- `Benchmark/Single-omic Methods/` contains the 3 single-omics baseline pipelines.
-- `Eval/` contains the evaluation functions used in this study.
-- `visualization/` contains plotting scripts for spatial-domain maps and benchmark boxplots.
-- `Impact analysis/` contains code and notebooks for masking, noise, spatial-coordinate perturbation, and post-processing analyses.
-- `datasets/DATASETS.md` documents the datasets, sample counts, labels, and reference cluster numbers. 
+Before running a pipeline, set up the method’s environment as described in its original repository. Select the script for your modality combination, update the input and output paths, and check the annotation field and target cluster count for your dataset. For paired modalities, verify that cell or spot identifiers match and appear in the same order.
 
-Before running a pipeline, install the environment specified by that method's original repository and check or update the script's input and output paths for your local directory layout. 
+- [Multi-omics methods](Benchmark/Multi-omics%20Methods/) — Representative scripts for 18 spatial multi-omics integration methods.
+- [Single-omics methods](Benchmark/Single-omic%20Methods/) — Baseline pipelines for GraphST, SEDR, and STAGATE.
+- [Evaluation](Eval/) — Code for evaluating integration and reconstruction performance.
+- [Visualization](visualization/) — Scripts for plotting spatial domain maps and benchmark boxplots.
+- [Impact analysis](Impact%20analysis/) — Noise, joint and single-modality masking, spatial coordinate perturbation, and post-processing. The [random seed analysis](Impact%20analysis/seed_analysis.py) uses SpaMosaic as an example.
+- [Dataset table](datasets/DATASETS.md) — The platform, cell or spot count, number of annotated cell types (where available), and target cluster count for each dataset.
 
 ## License
 

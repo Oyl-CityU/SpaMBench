@@ -1,3 +1,7 @@
+
+# This script illustrates the random seed sensitivity analysis using SpaMosaic as an example.
+# The same experimental protocol was applied to the other methods, with method-specific adaptations.
+
 import os
 import scanpy as sc
 from os.path import join

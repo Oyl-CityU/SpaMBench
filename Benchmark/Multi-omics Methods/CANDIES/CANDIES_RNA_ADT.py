@@ -31,7 +31,7 @@ adata_omics2.var_names_make_unique()
 output_dir = "results/09_Human_skin"
 
 # n_clusters = len(np.unique(adata_omics1.obs['ground_truth']))   
-n_clusters = 8
+n_clusters = 10
 print("===========n_clusters:{}=========".format(n_clusters))    
 
 

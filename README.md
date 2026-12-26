@@ -51,7 +51,7 @@ Before running a pipeline, set up the method’s environment as described in its
 - [Single-omics methods](Benchmark/Single-omic%20Methods/) — Baseline pipelines for GraphST, SEDR, and STAGATE.
 - [Evaluation](Eval/) — Code for evaluating integration and reconstruction performance.
 - [Visualization](visualization/) — Scripts for plotting spatial domain maps and benchmark boxplots.
-- [Impact analysis](Impact%20analysis/) — Noise, joint and single-modality masking, spatial coordinate perturbation, and post-processing. The [random seed analysis](Impact%20analysis/seed_analysis.py) uses SpaMosaic as an example.
+- [Impact analysis](Impact%20analysis/) — Noise, joint and single-modality masking, spatial coordinate perturbation, random seed analysis, and post-processing. 
 - [Dataset table](datasets/DATASETS.md) — The platform, cell or spot count, number of annotated cell types (where available), and target cluster count for each dataset.
 
 ## License
